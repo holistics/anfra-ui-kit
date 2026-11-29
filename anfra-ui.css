@@ -1,6 +1,7 @@
-/* anfra-ui-kit: anfra's default Data App look on Basecoat UI. Load after basecoat.cdn.min.css. */
+/* tokens.css */
 /* anfra's tokens on Basecoat's variables; dark is derived from light. */
 :root {
+  color-scheme: light;
   --background: oklch(0.955 0.007 88.6);          /* paper: the page */
   --foreground: oklch(0.201 0.022 301.1);         /* ink */
   --card: oklch(1 0 0);                           /* white: panels */
@@ -24,6 +25,7 @@
   --success-container: oklch(0.972 0.021 152.2);
   --error-text: oklch(0.501 0.17 27.2);
   --error-container: oklch(0.971 0.014 22.8);
+  --warn-text: oklch(0.55 0.13 65);                /* trust level 2, custom calculations */
   --sunken: oklch(0.935 0.008 88.6);              /* segmented control track */
   /* Depth instead of borders: e1 rests (cards, controls), e2 floats (menus, popovers). */
   --shadow-e1: 0 0 0 1px oklch(0.201 0.022 301.1 / 0.08), 0 1px 3px oklch(0.201 0.022 301.1 / 0.05),
@@ -42,7 +44,10 @@
   --chart-context: #8f8994;                      /* 3.4:1 on white: a mark still meets 3:1 */
   --chart-tooltip-bg: #ffffff; --chart-tooltip-text: #18141f; --chart-tooltip-border: #e3e3e4;
 }
-.dark {
+/* Dark is opt-in only: data-theme="dark" on the root (theme.js sets it from the host). The
+   .dark class is kept in step, because Basecoat keys off it. Never from prefers-color-scheme. */
+:root[data-theme="dark"], .dark {
+  color-scheme: dark;
   --background: oklch(0.17 0.015 301);
   --foreground: oklch(0.961 0.007 304.2);
   --card: oklch(0.215 0.017 301);
@@ -65,6 +70,7 @@
   --success-container: oklch(0.3 0.05 152);
   --error-text: oklch(0.75 0.14 27);
   --error-container: oklch(0.3 0.06 27);
+  --warn-text: oklch(0.8 0.13 75);
   --sunken: oklch(0.13 0.012 301);
   /* Shadows don't show on dark: each depth is one white ring. */
   --shadow-e1: 0 0 0 1px oklch(1 0 0 / 0.09);
@@ -78,6 +84,9 @@
   --chart-tooltip-bg: #221f28; --chart-tooltip-text: #f3f1f6; --chart-tooltip-border: #413e46;
 }
 
+/* base.css */
+/* The page, type, 32px controls, segmented control, cards, the 12-column row, block states and
+   chart tooltips. Shared by every app; an app's own CSS goes in its source. */
 html, body { background: var(--background); }
 html { font-synthesis: none; } /* Inter is loaded upright only: never fake an italic */
 body {
@@ -87,7 +96,8 @@ body {
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
 }
 b, strong { font-weight: 600; }
-.page { max-width: 1280px; margin: 0 auto; padding: 24px; display: grid; gap: 16px; }
+.page { max-width: 1280px; margin: 0 auto; padding: 24px; display: grid; gap: 16px;
+        grid-template-columns: minmax(0, 1fr); } /* one track that shrinks with the window, never wider than it */
 h1 { font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
 .caption { font-size: 12px; line-height: 16px; color: var(--muted-foreground); margin: 0; }
 .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -112,6 +122,108 @@ h1 { font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01
                  transition-timing-function: var(--ease-out); transform-origin: top; }
 [data-popover][aria-hidden="true"] { scale: 0.97; translate: none; }
 .segmented, .control-label, .chips, .card > header button { user-select: none; }
+.page-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+               gap: 16px 24px; }
+.title-block { display: grid; gap: 4px; }
+.page-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
+.control { position: relative; display: grid; gap: 8px; }
+.control-label { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--muted-foreground); }
+
+.segmented { display: inline-flex; gap: 2px; padding: 2px; height: 32px; box-sizing: border-box;
+             border-radius: 10px; background: var(--sunken); }
+.segmented button { height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent;
+                    font: inherit; font-weight: 500; color: var(--weak); cursor: pointer; white-space: nowrap; }
+.segmented button[aria-pressed="true"] { background: var(--card); color: var(--foreground);
+                                         box-shadow: var(--shadow-e1); }
+@media (hover: hover) and (pointer: fine) { .segmented button[aria-pressed="false"]:hover { color: var(--foreground); } }
+
+@media (min-resolution: 2dppx) { :root { --hairline: 0.5px; } }
+
+.card { border-radius: 14px; box-shadow: var(--shadow-e1); position: relative; }
+[data-popover] { border-radius: 10px; box-shadow: var(--shadow-e2); }
+/* The title keeps at least 12ch beside the tools; with less room (a phone) the tools wrap onto their
+   own row under it, and wrap again if they must. */
+.card > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.card > header > :first-child:not(.card-tools), .card > header > div:has(> .caption) > h2 { flex: 1 1 12ch; min-width: 0; }
+.card > header > .card-tools { flex-wrap: wrap; max-width: 100%; }
+/* A card's note runs the card's full width under its title and tools, so the tools (a measure, a
+   grain, Clear selection, "…") don't squeeze it onto two lines. */
+.card > header > div:has(> .caption) { display: contents; }
+.card > header .caption { flex: 1 1 100%; order: 1; margin-top: -8px; }
+/* The title's line box is trimmed to its capitals, so the space above them matches the
+   16px side padding. */
+.card > header h2 { font-size: 14px; line-height: 20px; font-weight: 600; margin: 0;
+                    text-box: trim-both cap alphabetic; }
+/* When one header in a row holds a control, every header takes its 32px: titles share a line. */
+.row:has(> .card > header :is(.segmented, .select, .btn:not([hidden]))) > .card > header { min-height: 32px; }
+
+.row { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+/* Spans work only inside a .row: a `span 12` straight in the one-column page adds 11 columns
+   and lines every section up side by side. */
+.row > .span-3 { grid-column: span 3; }
+.row > .span-4 { grid-column: span 4; }
+.row > .span-6 { grid-column: span 6; }
+.row > .span-8 { grid-column: span 8; }
+.row > .span-9 { grid-column: span 9; }
+.row > .span-12 { grid-column: span 12; }
+
+/* Basecoat paints .skeleton near-white on a white card: use the sunken tone so loading shows. */
+.card .skeleton { background-color: var(--sunken); }
+
+.chart-body { position: relative; }
+.chart, .kpi { transition: opacity 160ms var(--ease-out); }
+.chart { height: 320px; }
+/* Dim only a wait the reader would notice: after 150ms, undim at once. */
+.chart-body.is-updating .chart, .kpi.is-updating { opacity: 0.6; transition-delay: 150ms; }
+.status { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+          background: var(--card); padding: 0 16px; }
+.status.visible { display: flex; }
+.status .skeleton { width: 100%; height: 100%; border-radius: 10px; }
+.status .message { max-width: 40ch; text-align: center; display: grid; gap: 4px; }
+.status .message .caption { overflow-wrap: anywhere; }
+
+.tt { display: grid; gap: 4px; min-width: 160px; }
+.tt-title { font-weight: 500; }
+.tt-row { display: grid; grid-template-columns: 8px 1fr auto; align-items: center; gap: 8px; }
+.tt-swatch { width: 8px; height: 8px; border-radius: 2px; }
+.tt-value { font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
+.tt-hint { color: var(--muted-foreground); }
+@media (max-width: 900px) { .row.charts > * { grid-column: span 12; } }
+@media (max-width: 600px) { .page { padding: 16px; } } /* a phone keeps its width for the figures */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; } /* a still skeleton still holds the shape */
+  [data-popover][aria-hidden="true"] { scale: none; }
+}
+
+/* kpi.css */
+/* KPI tiles (kpi-tile.html) and their delta pills. */
+.kpi { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 16px; min-height: 96px; box-sizing: border-box; align-content: start; }
+.kpi-label { font-weight: 500; color: var(--weak); text-box: trim-start cap alphabetic; } /* optical top inset */
+.kpi-value { font-size: 20px; line-height: 28px; font-weight: 600; }
+.kpi-delta { display: flex; flex-wrap: wrap; min-height: 20px; align-items: center; gap: 4px 6px; font-size: 12px; line-height: 16px; color: var(--muted-foreground); }
+.delta-pill { display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 6px; border-radius: 9999px;
+              font-weight: 500; background: var(--muted); color: var(--weak); white-space: nowrap; }
+/* A caption (why there is no change) wraps in a narrow tile instead of being cut mid-word */
+.kpi-delta.num { white-space: normal; text-wrap: pretty; }
+.delta-pill[data-tone="good"] { background: var(--success-container); color: var(--success-text); }
+.delta-pill[data-tone="bad"] { background: var(--error-container); color: var(--error-text); }
+.kpi .skeleton { height: 28px; width: 60%; border-radius: 6px; }
+.kpis { position: relative; }
+.kpis > .status { z-index: 1; border-radius: 14px; box-shadow: var(--shadow-e1); } /* over the tiles, which come after it */
+@media (max-width: 720px) { .row.kpis > * { grid-column: span 6; } }
+/* A phone's two-up tiles: a little less padding, and a label too long for the rest ends in an
+   ellipsis (its card names it in full) rather than run under the "…" button. */
+@media (max-width: 600px) {
+  .kpi { padding: 12px; }
+  .kpi .kpi-tools { top: 4px; right: 4px; }
+  .kpi .kpi-label { padding-right: 24px; }
+  .kpi-label > .info-term { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+                            padding-bottom: 6px; margin-bottom: -6px; } /* room for its dashed underline */
+  .kpi-label > .trust { flex: none; }
+}
+
+/* multi-select.css */
+/* Multi-select with removable chips (multi-select.html + multi-select.js). */
 /* A multi-select stays one 32px line: the chips that fit, then "+N". The chips sit over the
    field, not in its button (a button can't hold buttons). */
 .multi-select { position: relative; width: 240px; }
@@ -134,83 +246,304 @@ h1 { font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01
   .chip-more:hover { color: var(--foreground); }
 }
 .chip-remove:focus-visible, .chip-more:focus-visible { outline-offset: 1px; } /* inside the clipped chip row */
-.picks-panel { position: absolute; top: calc(100% + 4px); right: 0; z-index: 50; width: 240px; box-sizing: border-box;
+.picks-panel { position: absolute; top: calc(100% + 4px); right: 0; z-index: 50; width: 240px; max-width: calc(100vw - 16px); box-sizing: border-box;
                display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; border-radius: 10px; background: var(--popover);
                box-shadow: var(--shadow-e2); }
 .picks-panel[hidden] { display: none; }
+/* The search box at the top of the list */
+.multi-select [data-popover] { gap: 0; } /* Basecoat spaces the popover's children 16px apart */
+.ms-search { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 8px; margin: -4px -4px 4px;
+             border-bottom: var(--hairline, 1px) solid var(--border); color: var(--muted-foreground); }
+.ms-search svg { flex: none; }
+.ms-search input { flex: 1; min-width: 0; height: 100%; border: 0; padding: 0; background: transparent; outline: none;
+                   font: inherit; color: var(--foreground); }
+.ms-search input::placeholder { color: var(--muted-foreground); }
+.ms-search input::-webkit-search-cancel-button { cursor: pointer; }
+.ms-search:has(input:focus-visible) { color: var(--foreground); }
 
-.page-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
-               gap: 16px 24px; }
-.title-block { display: grid; gap: 4px; }
-.page-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
-.control { position: relative; display: grid; gap: 8px; }
-.control-label { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--muted-foreground); }
-
-.segmented { display: inline-flex; gap: 2px; padding: 2px; height: 32px; box-sizing: border-box;
-             border-radius: 10px; background: var(--sunken); }
-.segmented button { height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent;
-                    font: inherit; font-weight: 500; color: var(--weak); cursor: pointer; }
-.segmented button[aria-pressed="true"] { background: var(--card); color: var(--foreground);
-                                         box-shadow: var(--shadow-e1); }
-@media (hover: hover) and (pointer: fine) { .segmented button[aria-pressed="false"]:hover { color: var(--foreground); } }
-
-@media (min-resolution: 2dppx) { :root { --hairline: 0.5px; } }
-
-.card { border-radius: 14px; box-shadow: var(--shadow-e1); position: relative; }
-[data-popover] { border-radius: 10px; box-shadow: var(--shadow-e2); }
-/* The title's line box is trimmed to its capitals, so the space above them matches the
-   16px side padding. */
-.card > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.card > header h2 { font-size: 14px; line-height: 20px; font-weight: 600; margin: 0;
-                    text-box: trim-both cap alphabetic; }
-/* When one header in a row holds a control, every header takes its 32px: titles share a line. */
-.row:has(> .card > header :is(.segmented, .select, .btn:not([hidden]))) > .card > header { min-height: 32px; }
-
-.row { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
-/* Spans work only inside a .row: a `span 12` straight in the one-column page adds 11 columns
-   and lines every section up side by side. */
-.row > .span-3 { grid-column: span 3; }
-.row > .span-4 { grid-column: span 4; }
-.row > .span-6 { grid-column: span 6; }
-.row > .span-8 { grid-column: span 8; }
-.row > .span-9 { grid-column: span 9; }
-.row > .span-12 { grid-column: span 12; }
-
-.kpi { display: grid; gap: 4px; padding: 16px; min-height: 96px; box-sizing: border-box; align-content: start; }
-.kpi-label { font-weight: 500; color: var(--weak); text-box: trim-start cap alphabetic; } /* optical top inset */
-.kpi-value { font-size: 20px; line-height: 28px; font-weight: 600; }
-.kpi-delta { display: flex; min-height: 20px; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; color: var(--muted-foreground); }
-.delta-pill { display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 6px; border-radius: 9999px;
-              font-weight: 500; background: var(--muted); color: var(--weak); }
-.delta-pill[data-tone="good"] { background: var(--success-container); color: var(--success-text); }
-.delta-pill[data-tone="bad"] { background: var(--error-container); color: var(--error-text); }
-/* Basecoat paints .skeleton near-white on a white card: use the sunken tone so loading shows. */
-.card .skeleton { background-color: var(--sunken); }
-.kpi .skeleton { height: 28px; width: 60%; border-radius: 6px; }
-.kpis { position: relative; }
-.kpis > .status { border-radius: 14px; box-shadow: var(--shadow-e1); }
-
-.chart-body { position: relative; }
-.chart, .kpi { transition: opacity 160ms var(--ease-out); }
-.chart { height: 320px; }
-/* Dim only a wait the reader would notice: after 150ms, undim at once. */
-.chart-body.is-updating .chart, .kpi.is-updating { opacity: 0.6; transition-delay: 150ms; }
-.status { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
-          background: var(--card); padding: 0 16px; }
-.status.visible { display: flex; }
-.status .skeleton { width: 100%; height: 100%; border-radius: 10px; }
-.status .message { max-width: 40ch; text-align: center; display: grid; gap: 4px; }
-.status .message .caption { overflow-wrap: anywhere; }
-
-.tt { display: grid; gap: 4px; min-width: 160px; }
-.tt-title { font-weight: 500; }
-.tt-row { display: grid; grid-template-columns: 8px 1fr auto; align-items: center; gap: 8px; }
-.tt-swatch { width: 8px; height: 8px; border-radius: 2px; }
-.tt-value { font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
-.tt-hint { color: var(--muted-foreground); }
-@media (max-width: 900px) { .row.charts > * { grid-column: span 12; } }
-@media (max-width: 720px) { .row.kpis > * { grid-column: span 6; } }
-@media (prefers-reduced-motion: reduce) {
-  .skeleton { animation: none; } /* a still skeleton still holds the shape */
-  [data-popover][aria-hidden="true"] { scale: none; }
+/* filter-bar.css */
+/* The filter panel (filter-bar.js): every page-wide filter in one bar that sticks to the top
+   while the page scrolls, with Reset filters at its end, as on Ecommerce Overview.
+   Markup: <div class="filter-sentinel"></div><section class="filter-bar" id="..."> controls, then
+   <div class="filter-end"> the last control and <div class="filter-actions"> Reset filters </div></div></section>
+   The last control and Reset wrap together, so Reset never takes a row of its own: it follows the
+   last control, on the line of the fields. */
+.filter-sentinel { height: 1px; margin-bottom: -1px; }
+.filter-bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: flex-end;
+              gap: 12px 16px; margin: -8px -24px 0; padding: 8px 24px 12px; background: var(--background);
+              border-bottom: var(--hairline) solid transparent; transition: border-color 160ms var(--ease-out); }
+/* A hairline under the bar once it sticks, so cards don't slide under an edgeless bar */
+.filter-bar.stuck { border-bottom-color: var(--border); }
+.filter-bar .multi-select { width: 176px; }
+.filter-end { display: flex; align-items: flex-end; gap: 8px; }
+.filter-actions { display: flex; align-items: center; gap: 8px; }
+/* Reset filters, a secondary action: a quiet ghost button, not a field. Same 32px as the controls,
+   no fill or shadow, muted until hovered, and dimmed while every filter is at its default
+   (aria-disabled, so it keeps focus after a click). */
+.filter-actions .btn[data-variant="ghost"] { gap: 6px; padding: 0 10px; font-weight: 500; color: var(--muted-foreground); }
+.filter-actions .btn[data-variant="ghost"] svg { flex: none; }
+@media (hover: hover) and (pointer: fine) {
+  .filter-actions .btn[data-variant="ghost"]:not([aria-disabled="true"]):hover { background: var(--muted); color: var(--foreground); }
 }
+.filter-actions .btn[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+.filter-actions .btn[aria-disabled="true"]:hover { background: transparent; }
+/* Phones: the bar wraps to several rows, so it scrolls with the page instead. The last field
+   shares its row with Reset. */
+@media (max-width: 600px) {
+  .filter-bar { position: static; margin-inline: -16px; padding-inline: 16px; } /* base.css's phone page padding */
+  .filter-bar .multi-select { width: 100%; }
+  .filter-bar .control { flex: 1 1 100%; }
+  .filter-end { flex: 1 1 100%; }
+  .filter-end > .control { flex: 1 1 auto; min-width: 0; }
+  /* A segmented control (Period) fills its row and its buttons share it, so none runs off the page */
+  .filter-bar .segmented { display: flex; width: 100%; }
+  .filter-bar .segmented button { flex: 1 1 auto; min-width: 0; padding: 0 6px; }
+}
+
+/* date-range.css */
+/* The custom date range panel (date-range.js): From and To, a hint with the data's dates, Apply. */
+.date-range-panel { position: absolute; top: calc(100% + 4px); left: 0; z-index: 50; width: 300px; box-sizing: border-box;
+                    display: grid; gap: 12px; padding: 12px; border-radius: 10px; background: var(--popover);
+                    color: var(--popover-foreground); box-shadow: var(--shadow-e2); }
+.date-range-panel[hidden] { display: none; }
+.dr-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dr-field { display: grid; gap: 6px; }
+.dr-field .input { width: 100%; min-width: 0; box-sizing: border-box; padding: 0 8px; font-variant-numeric: tabular-nums; }
+.dr-error { margin: 0; font-size: 12px; line-height: 16px; color: var(--destructive); }
+.dr-error[hidden] { display: none; }
+.dr-actions { display: flex; justify-content: flex-end; gap: 8px; }
+@media (max-width: 600px) { .date-range-panel { width: 100%; } }
+
+/* widget-tools.css */
+/* A widget's tools, from Ecommerce Overview: the "…" menu (widget-menu.js, on Basecoat's dropdown menu)
+   and the trust badge and its card (trust.js). Names are local aliases on the anfra tokens. */
+.wm, .trust, .trust-pop {
+  --surface: var(--popover); --ink: var(--foreground); --ink-weak: var(--weak); --ink-muted: var(--muted-foreground);
+  --hover: var(--muted); --wash: var(--accent); --violet: var(--primary); --border-strong: var(--border);
+  --border-weak: var(--border); --track: var(--sunken); --ok: var(--success-text); --warn: var(--warn-text);
+  --inverse: var(--foreground); --on-inverse: var(--background); --ease: var(--ease-out);
+  --sans: "Inter Variable", Inter, system-ui, sans-serif;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* The "…" menu: one button per widget, every action on the widget in its menu */
+.card-tools { display: inline-flex; align-items: center; gap: 4px; }
+.wm { position: relative; display: inline-flex; }
+.wm[hidden] { display: none; }
+/* A KPI tile's one button sits in its corner, clear of the label (.kpi-label keeps 32px free for it). */
+.kpi-tools { position: absolute; top: 8px; right: 8px; }
+.dl-btn {
+  border: 0; background: none; border-radius: 10px; width: 32px; height: 32px; padding: 0; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; color: var(--ink-weak);
+  transition: background-color 160ms var(--ease);
+}
+.wm .dl-btn[aria-expanded="true"] { background: var(--hover); color: var(--ink); }
+.dl-btn:disabled { cursor: progress; }
+.dl-btn.busy svg { display: none; }
+.dl-btn.busy::before {
+  content: ''; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--wash);
+  border-top-color: var(--violet); animation: spin 0.8s linear infinite;
+}
+/* Basecoat's tooltip names an icon button (and is its aria-label); the open menu or a download replaces it */
+.wm :is([aria-expanded="true"], .busy)[data-tooltip]::before { display: none; }
+.wm [data-popover] { min-width: min(240px, calc(100vw - 16px)); }
+/* Basecoat's .card clips its overflow: while its menu is open, a card lets the menu out, over its neighbors */
+.card:has(.wm [aria-expanded="true"]) { overflow: visible; z-index: 25; }
+/* Each item: its icon, then its name over a muted note */
+.wm [role="menuitem"] { align-items: flex-start; gap: 8px; text-align: left; }
+.wm [role="menuitem"] > svg { margin-top: 2px; color: var(--ink-weak); }
+.wm [role="menuitem"] > span { display: flex; flex-direction: column; min-width: 0; }
+.wm [role="menuitem"] small { color: var(--ink-muted); font-size: 12px; line-height: 16px; font-weight: 400; }
+
+/* Trust badge: a seal by the widget's title; hover, focus or a tap opens its card. Levels and their
+   tests are the Inspect plugin's (anfra web/sdk/src/plugins/inspect/model/trust.ts). */
+.kpi-label { display: flex; align-items: center; gap: 6px; padding-right: 32px; }
+.card > header h2 { display: inline-flex; align-items: center; gap: 6px; }
+.trust {
+  border: 0; background: none; padding: 3px; margin: -3px; border-radius: 6px; display: inline-flex; cursor: help;
+  transition: background-color 160ms var(--ease);
+}
+.trust[aria-expanded="true"] { background: var(--hover); }
+.bars { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 12px; }
+.bars i { width: 3px; border-radius: 1px; background: var(--track); }
+.bars i:nth-child(1) { height: 40%; } .bars i:nth-child(2) { height: 60%; }
+.bars i:nth-child(3) { height: 80%; } .bars i:nth-child(4) { height: 100%; }
+.bars i.on { background: currentColor; }
+.bars.lg { height: 44px; gap: 6px; }
+.bars.lg i { width: 13px; border-radius: 3px; }
+.bars.lg i:not(.on) { background: var(--border); }
+.tone-error { color: var(--error-text); } .tone-warn { color: var(--warn); } .tone-ok { color: var(--ok); }
+.tone-idle { color: var(--ink-muted); }
+.seal { display: block; }
+/* The trust card (on info-popover.css's .hover-card) */
+.trust-pop { width: 380px; padding: 16px; max-height: calc(100vh - 16px); overflow: auto; overscroll-behavior: contain; }
+.tp-head { display: flex; align-items: flex-start; gap: 8px; }
+.tp-title { font-size: 16px; line-height: 24px; font-weight: 600; margin: 0; flex: 1; min-width: 0; }
+.tp-inspect { flex: none; margin: -4px -6px 0 0; }
+.tp-desc { margin: 4px 0 12px; color: var(--ink-weak); text-wrap: pretty; }
+.tp-card { background: var(--muted); border-radius: 10px; padding: 12px; }
+.tp-caption { font: 500 12px/16px var(--sans); color: var(--ink-muted); margin-top: 16px; }
+.tp-level { display: flex; align-items: flex-end; gap: 12px; }
+.tp-level small { display: block; font: 500 12px/16px var(--sans); color: var(--ink-muted); margin-bottom: 2px; }
+.tp-level b { display: block; font-size: 20px; line-height: 24px; font-weight: 600; }
+/* Collapsed sections: What we checked, and each number */
+.trust-pop summary {
+  list-style: none; display: flex; align-items: center; gap: 6px; cursor: pointer; border-radius: 6px;
+  padding: 4px 6px; margin: 0 -6px; transition: background-color 160ms var(--ease);
+}
+.trust-pop summary::-webkit-details-marker { display: none; }
+.trust-pop .chev { flex: none; color: var(--ink-muted); transition: transform 160ms var(--ease); }
+.trust-pop details[open] > summary .chev { transform: rotate(90deg); }
+.tp-meaning { margin: 10px 0 0; color: var(--ink-weak); text-wrap: pretty; }
+.tp-why { margin-top: 12px; border-top: var(--hairline) solid var(--border); padding-top: 8px; }
+.tp-why > summary { font-weight: 500; color: var(--ink-weak); }
+.tp-checks { list-style: none; margin: 0; padding: 8px 0 0; display: grid; gap: 6px; }
+.tp-checks li { display: grid; grid-template-columns: 16px 1fr auto; gap: 8px; align-items: baseline; }
+.tp-checks .mark { color: var(--ink); text-align: center; }
+.tp-checks li.no, .tp-checks li.no .mark { color: var(--ink-muted); }
+.tp-checks li.bad .mark { color: var(--error-text); }
+.tp-checks .v { color: var(--ink-weak); max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trust-pop code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; }
+.tp-tech { margin: 0 0 8px 18px; }
+.tp-tech > summary { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.tp-tech dl { margin-left: 18px; }
+.tp-metrics { margin: 4px 0 0; display: grid; }
+.tp-metric { border-bottom: var(--hairline) solid var(--border); padding: 2px 0; }
+.tp-metric:last-child { border-bottom: 0; }
+/* Each number: the name with its kind (tag) as a smaller line under it, the value right-aligned on the
+   name's first line, so every row reads the same however long its name or tag. */
+.tp-metric > summary {
+  display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; column-gap: 6px; align-items: baseline; padding-block: 6px;
+}
+.tp-metric > summary .chev { grid-row: 1; align-self: start; margin-top: 4px; }
+.tp-metric .m-name { grid-row: 1; grid-column: 2; font-weight: 500; text-wrap: pretty; }
+.tp-metric .m-tag { grid-row: 2; grid-column: 2; font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.tp-metric .m-tag.adhoc { color: var(--warn); }
+.tp-metric .m-val { grid-row: 1; grid-column: 3; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tp-metric dl { display: grid; grid-template-columns: 112px 1fr; gap: 6px 10px; margin: 4px 0 10px 18px; font-size: 12px; line-height: 16px; }
+.tp-metric dt { color: var(--ink-muted); }
+.tp-metric dd { margin: 0; color: var(--ink-weak); overflow-wrap: anywhere; text-wrap: pretty; }
+.tp-metric dd code { font-size: 11.5px; padding: 1px 4px; border-radius: 4px; background: var(--card); color: var(--ink); }
+
+@media (hover: hover) and (pointer: fine) {
+  /* A widget's "…" button, and any tool marked .hover-tool (a grain control), shows while the
+     pointer is over the widget, its menu is open, the tools have focus or a download runs. The tools in
+     one .card-tools show together. Opacity, not visibility, so Tab still reaches them. Touch keeps them shown. */
+  .card :is(.wm, .hover-tool) { opacity: 0; transition: opacity 160ms var(--ease); }
+  .card:hover :is(.wm, .hover-tool), .card .wm:focus-within, .card .wm:has(.busy, [aria-expanded="true"]),
+  .card-tools:is(:focus-within, :has(.busy, [aria-expanded="true"])) :is(.wm, .hover-tool) { opacity: 1; }
+  .dl-btn:hover { background: var(--hover); color: var(--ink); }
+  .trust:hover { background: var(--hover); }
+  .trust-pop summary:hover { background: var(--hover); }
+}
+
+/* info-popover.css */
+/* Info popover: a widget's title, underlined dashed while the pointer is on the widget; hover, focus
+   or a tap on the title opens a card on how to read the widget (info-popover.js). Same surface, depth
+   and motion as the trust card. */
+.info-term, .hover-card {
+  --surface: var(--popover); --ink: var(--foreground); --ink-weak: var(--weak); --ink-muted: var(--muted-foreground);
+  --hover: var(--muted); --ease: var(--ease-out);
+}
+.info-term {
+  cursor: help; border-radius: 4px; outline-offset: 2px;
+  text-decoration: underline dashed 1px; text-decoration-color: transparent; text-underline-offset: 4px;
+  transition: text-decoration-color 160ms var(--ease);
+}
+/* The underline shows while the widget is hovered or has focus, and while its card is open */
+[data-anfra-block]:hover .info-term[role], [data-anfra-block]:focus-within .info-term[role] { text-decoration-color: var(--ink-muted); }
+.info-term[aria-expanded="true"] { text-decoration-color: var(--ink) !important; }
+/* No hover on a touch screen: keep it in view, so the title reads as something to tap */
+@media (hover: none) { .info-term[role] { text-decoration-color: var(--ink-muted); } }
+/* The hover card (info-popover.js), here and for the trust badge's card */
+.hover-card {
+  position: fixed; z-index: 60; max-width: calc(100vw - 16px); background: var(--surface); color: var(--ink);
+  border-radius: 14px; box-shadow: var(--shadow-e2); display: none; text-align: left;
+}
+.hover-card.open { display: block; animation: hover-card 160ms var(--ease); }
+@keyframes hover-card { from { opacity: 0; scale: 0.97; } }
+.info-pop { width: 320px; padding: 14px 16px; font-size: 14px; line-height: 20px; font-weight: 400; }
+.info-pop h3 { margin: 0 0 4px; font-size: 14px; line-height: 20px; font-weight: 600; }
+.info-pop p { margin: 0 0 8px; color: var(--ink-weak); text-wrap: pretty; }
+.info-pop ul { margin: 0; padding-left: 18px; color: var(--ink-weak); display: grid; gap: 4px; }
+.info-pop li::marker { color: var(--ink-muted); }
+.info-pop :last-child { margin-bottom: 0; }
+.info-pop b { color: var(--ink); font-weight: 500; }
+/* A one-line definition (a table's column header): narrower, 12px, like a tooltip with a title */
+.info-pop.compact { width: max-content; max-width: min(260px, calc(100vw - 16px)); padding: 10px 12px; border-radius: 10px; font-size: 12px; line-height: 16px; }
+.info-pop.compact h3 { font-size: 12px; line-height: 16px; margin-bottom: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  [data-anfra-block] .info-term[role]:hover { text-decoration-color: var(--ink); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hover-card.open { animation: none; }
+}
+
+/* data-table.css */
+/* Data tables (data-table.js), as Ecommerce Overview's Top products: 12px headers, hairline rows,
+   tabular figures, a bar beside the main figure. The change pill is kpi.css's .delta-pill: include
+   kpi.css too. The block's states sit in its .chart-body.table-body, as a chart's do. */
+.table-body { min-height: 240px; }
+.table-wrap { overflow-x: auto; container-type: inline-size; transition: opacity 160ms var(--ease-out); }
+.chart-body.is-updating .table-wrap { opacity: 0.6; transition-delay: 150ms; }
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th {
+  text-align: left; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--muted-foreground);
+  padding: 8px; border-bottom: var(--hairline, 1px) solid var(--border); white-space: nowrap; user-select: none;
+}
+.data-table th:first-child, .data-table td:first-child { padding-left: 0; }
+.data-table th:last-child, .data-table td:last-child { padding-right: 0; }
+.data-table th.num, .data-table td.num { text-align: right; }
+.data-table .th-sort {
+  border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; border-radius: 4px;
+  transition: color 160ms var(--ease-out);
+}
+.data-table th[aria-sort="ascending"], .data-table th[aria-sort="descending"] { color: var(--foreground); }
+.data-table .arrow { color: var(--primary); }
+/* A figure's header with a definition (info-popover.js): underlined dashed while hovered or focused,
+   and while its card is open. A sortable one still sorts on a click. */
+.data-table .th-info {
+  text-decoration: underline dashed 1px; text-decoration-color: transparent; text-underline-offset: 4px;
+  transition: text-decoration-color 160ms var(--ease-out);
+}
+.data-table span.th-info[role] { cursor: help; border-radius: 4px; outline-offset: 2px; }
+.data-table th:is(:hover, :focus-within) .th-info, .data-table [aria-describedby] .th-info,
+.data-table .th-info[aria-expanded="true"] { text-decoration-color: currentColor; }
+@media (hover: none) { .data-table .th-info { text-decoration-color: var(--border); } }
+.data-table td { padding: 8px; border-bottom: var(--hairline, 1px) solid var(--border); }
+.data-table tbody tr:last-child td { border-bottom: 0; }
+.data-table tbody tr { transition: background-color 160ms var(--ease-out); }
+.data-table td.name { max-width: 200px; }
+.data-table td.name > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.data-table .cell-main { font-weight: 500; }
+.data-table .cell-sub { font-size: 12px; line-height: 16px; color: var(--muted-foreground); }
+.data-table td.muted { color: var(--muted-foreground); }
+.data-table .bar-cell { display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
+.data-table .bar-cell span { min-width: 8ch; text-align: right; } /* a fixed width, so every bar starts at the same x */
+.data-table .bar-track { width: 56px; height: 8px; background: var(--accent); border-radius: 4px; overflow: hidden; }
+.data-table .bar-fill { height: 100%; background: var(--chart-cat-1); border-radius: 4px; }
+.data-table .no-change { color: var(--muted-foreground); }
+/* Rows that cross-filter the page: the picked ones tinted, the others dimmed, as a chart's bars */
+.data-table.is-selectable tbody tr { cursor: pointer; }
+.data-table.is-selectable tbody tr:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.data-table tbody tr.is-selected { background: color-mix(in oklab, var(--chart-cat-1) 14%, transparent); }
+.data-table tbody tr.is-dimmed td { opacity: 0.45; }
+@media (hover: hover) and (pointer: fine) {
+  .data-table tbody tr:not(.is-selected):hover { background: var(--muted); }
+  .data-table .th-sort:hover { color: var(--foreground); }
+}
+/* A narrow table drops the bars before it scrolls: the figure beside each says the same */
+@container (max-width: 520px) {
+  .data-table .bar-track { display: none; }
+  .data-table .bar-cell span { min-width: 0; } /* the width kept bars aligned: no bars, no need */
+}
+/* A phone's table drops the columns marked narrow: false, so the change column stays in view */
+@container (max-width: 440px) {
+  .data-table .wide-only { display: none; }
+  .table-wrap .data-table :is(th, td) { padding-inline: 4px; }
+  .table-wrap .data-table :is(th, td):first-child { padding-left: 0; }
+  .table-wrap .data-table :is(th, td):last-child { padding-right: 0; }
+  .data-table td.name { max-width: 26cqw; } /* a long name ends in an ellipsis (its tooltip has it all) */
+}
+@media (max-width: 600px) { .data-table th, .data-table td { padding: 8px 6px; } }
+@media (max-width: 900px) { .row.tables > * { grid-column: span 12; } }
