@@ -1,0 +1,216 @@
+/* anfra-ui-kit: anfra's default Data App look on Basecoat UI. Load after basecoat.cdn.min.css. */
+/* anfra's tokens on Basecoat's variables; dark is derived from light. */
+:root {
+  --background: oklch(0.955 0.007 88.6);          /* paper: the page */
+  --foreground: oklch(0.201 0.022 301.1);         /* ink */
+  --card: oklch(1 0 0);                           /* white: panels */
+  --card-foreground: oklch(0.201 0.022 301.1);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.201 0.022 301.1);
+  --primary: oklch(0.565 0.194 300.3);            /* the one violet */
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.973 0.005 95.1);           /* sunken paper */
+  --secondary-foreground: oklch(0.392 0.021 304.3);
+  --muted: oklch(0.973 0.005 95.1);
+  --muted-foreground: oklch(0.485 0.022 306.3);   /* muted ink: captions, axis labels */
+  --accent: oklch(0.946 0.027 304.8);             /* violet wash: hover, selected */
+  --accent-foreground: oklch(0.201 0.022 301.1);
+  --border: oklch(0.201 0.022 301.1 / 0.12);
+  --input: oklch(0.201 0.022 301.1 / 0.22);
+  --ring: oklch(0.565 0.194 300.3);
+  --radius: 0.625rem;
+  --weak: oklch(0.392 0.021 304.3);               /* weak ink: secondary text */
+  --success-text: oklch(0.479 0.1 151.8);
+  --success-container: oklch(0.972 0.021 152.2);
+  --error-text: oklch(0.501 0.17 27.2);
+  --error-container: oklch(0.971 0.014 22.8);
+  --sunken: oklch(0.935 0.008 88.6);              /* segmented control track */
+  /* Depth instead of borders: e1 rests (cards, controls), e2 floats (menus, popovers). */
+  --shadow-e1: 0 0 0 1px oklch(0.201 0.022 301.1 / 0.08), 0 1px 3px oklch(0.201 0.022 301.1 / 0.05),
+               0 4px 10px -4px oklch(0.201 0.022 301.1 / 0.05);
+  --shadow-e2: 0 0 0 1px oklch(0.201 0.022 301.1 / 0.1), 0 2px 4px oklch(0.201 0.022 301.1 / 0.06),
+               0 12px 24px -6px oklch(0.201 0.022 301.1 / 0.14);
+  --hairline: 1px;                                /* dividers and table rules */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* Chart colors are hex: ECharts can't parse oklch. Violet first; -strong twins for lines
+     where a slot is under 3:1; context gray for the series that isn't the message. */
+  --chart-text: #6b6570;
+  --chart-grid: #ebe8e4;
+  --chart-cat-1: #7c4dce; --chart-cat-2: #1f9aa6; --chart-cat-3: #d9972b; --chart-cat-4: #d4527a;
+  --chart-cat-5: #3d7bd9; --chart-cat-6: #3f9d6b; --chart-cat-7: #dd7a3c; --chart-cat-8: #7d7785;
+  --chart-cat-3-strong: #b97e2f; --chart-cat-7-strong: #c4682f;
+  --chart-context: #8f8994;                      /* 3.4:1 on white: a mark still meets 3:1 */
+  --chart-tooltip-bg: #ffffff; --chart-tooltip-text: #18141f; --chart-tooltip-border: #e3e3e4;
+}
+.dark {
+  --background: oklch(0.17 0.015 301);
+  --foreground: oklch(0.961 0.007 304.2);
+  --card: oklch(0.215 0.017 301);
+  --card-foreground: oklch(0.961 0.007 304.2);
+  --popover: oklch(0.245 0.018 301);
+  --popover-foreground: oklch(0.961 0.007 304.2);
+  --primary: oklch(0.7 0.16 300);
+  --primary-foreground: oklch(0.17 0.015 301);
+  --secondary: oklch(0.26 0.018 301);
+  --secondary-foreground: oklch(0.86 0.01 304);
+  --muted: oklch(0.26 0.018 301);
+  --muted-foreground: oklch(0.72 0.02 304);
+  --accent: oklch(0.32 0.05 301);
+  --accent-foreground: oklch(0.961 0.007 304.2);
+  --border: oklch(1 0 0 / 0.1);
+  --input: oklch(1 0 0 / 0.16);
+  --ring: oklch(0.7 0.16 300);
+  --weak: oklch(0.86 0.01 304);
+  --success-text: oklch(0.78 0.12 152);
+  --success-container: oklch(0.3 0.05 152);
+  --error-text: oklch(0.75 0.14 27);
+  --error-container: oklch(0.3 0.06 27);
+  --sunken: oklch(0.13 0.012 301);
+  /* Shadows don't show on dark: each depth is one white ring. */
+  --shadow-e1: 0 0 0 1px oklch(1 0 0 / 0.09);
+  --shadow-e2: 0 0 0 1px oklch(1 0 0 / 0.14);
+  --chart-text: #a8a2ae;
+  --chart-grid: #2f2b34;
+  --chart-cat-1: #a98af0; --chart-cat-2: #4cc3cf; --chart-cat-3: #f0b252; --chart-cat-4: #f07ea0;
+  --chart-cat-5: #7aa8f2; --chart-cat-6: #6cc496; --chart-cat-7: #f59a63; --chart-cat-8: #a39dab;
+  --chart-cat-3-strong: #f0b252; --chart-cat-7-strong: #f59a63;
+  --chart-context: #7a7480;
+  --chart-tooltip-bg: #221f28; --chart-tooltip-text: #f3f1f6; --chart-tooltip-border: #413e46;
+}
+
+html, body { background: var(--background); }
+html { font-synthesis: none; } /* Inter is loaded upright only: never fake an italic */
+body {
+  font: 14px/20px "Inter Variable", Inter, system-ui, sans-serif;
+  color: var(--foreground);
+  margin: 0;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+}
+b, strong { font-weight: 600; }
+.page { max-width: 1280px; margin: 0 auto; padding: 24px; display: grid; gap: 16px; }
+h1 { font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+.caption { font-size: 12px; line-height: 16px; color: var(--muted-foreground); margin: 0; }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Every control is 32px, set on every kind together: Basecoat's default is 36px. */
+.btn, .input, .combobox > input[role="combobox"], .select > button { height: 32px; border-radius: 10px; }
+.input, .combobox > input[role="combobox"], .select > button, .btn[data-variant="outline"] {
+  background-color: var(--card); border-color: transparent; box-shadow: var(--shadow-e1);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.select > button, .btn[data-variant="outline"]):hover { background-color: var(--muted); }
+}
+
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; --tw-ring-shadow: 0 0 #0000; }
+
+.btn, .select > button, .segmented button, .chip-remove, .chip-more {
+  transition-property: color, background-color, border-color, box-shadow;
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-out);
+}
+:is(.btn, .select > button):active { translate: none; } /* Basecoat nudges .btn 1px on press */
+[data-popover] { transition-property: opacity, scale, visibility; transition-duration: 150ms;
+                 transition-timing-function: var(--ease-out); transform-origin: top; }
+[data-popover][aria-hidden="true"] { scale: 0.97; translate: none; }
+.segmented, .control-label, .chips, .card > header button { user-select: none; }
+/* A multi-select stays one 32px line: the chips that fit, then "+N". The chips sit over the
+   field, not in its button (a button can't hold buttons). */
+.multi-select { position: relative; width: 240px; }
+.multi-select > .select { width: 100%; } /* Basecoat sizes the select to its text */
+.select > button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.select-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.multi-select[data-picked] .select-value { color: transparent; } /* still read by screen readers */
+.chips { position: absolute; inset: 0 32px 0 5px; display: flex; align-items: center; gap: 4px; overflow: hidden; pointer-events: none; }
+.chip, .chip-more { flex: none; height: 22px; border-radius: 6px; background: var(--muted);
+                    font: 500 12px/22px "Inter Variable", Inter, system-ui, sans-serif; color: var(--foreground); }
+.chip { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; padding: 0 2px 0 6px; box-sizing: border-box; }
+.chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip-remove, .chip-more { pointer-events: auto; border: 0; cursor: pointer; }
+.chip-remove { position: relative; flex: none; display: grid; place-items: center; width: 18px; height: 18px; padding: 0;
+               border-radius: 4px; background: transparent; color: var(--muted-foreground); }
+.chip-remove::before { content: ""; position: absolute; inset: -4px; } /* a 26px hit area around the 18px mark */
+.chip-more { padding: 0 6px; color: var(--weak); }
+@media (hover: hover) and (pointer: fine) {
+  .chip-remove:hover { background: var(--accent); color: var(--foreground); }
+  .chip-more:hover { color: var(--foreground); }
+}
+.chip-remove:focus-visible, .chip-more:focus-visible { outline-offset: 1px; } /* inside the clipped chip row */
+.picks-panel { position: absolute; top: calc(100% + 4px); right: 0; z-index: 50; width: 240px; box-sizing: border-box;
+               display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; border-radius: 10px; background: var(--popover);
+               box-shadow: var(--shadow-e2); }
+.picks-panel[hidden] { display: none; }
+
+.page-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+               gap: 16px 24px; }
+.title-block { display: grid; gap: 4px; }
+.page-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
+.control { position: relative; display: grid; gap: 8px; }
+.control-label { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--muted-foreground); }
+
+.segmented { display: inline-flex; gap: 2px; padding: 2px; height: 32px; box-sizing: border-box;
+             border-radius: 10px; background: var(--sunken); }
+.segmented button { height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent;
+                    font: inherit; font-weight: 500; color: var(--weak); cursor: pointer; }
+.segmented button[aria-pressed="true"] { background: var(--card); color: var(--foreground);
+                                         box-shadow: var(--shadow-e1); }
+@media (hover: hover) and (pointer: fine) { .segmented button[aria-pressed="false"]:hover { color: var(--foreground); } }
+
+@media (min-resolution: 2dppx) { :root { --hairline: 0.5px; } }
+
+.card { border-radius: 14px; box-shadow: var(--shadow-e1); position: relative; }
+[data-popover] { border-radius: 10px; box-shadow: var(--shadow-e2); }
+/* The title's line box is trimmed to its capitals, so the space above them matches the
+   16px side padding. */
+.card > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.card > header h2 { font-size: 14px; line-height: 20px; font-weight: 600; margin: 0;
+                    text-box: trim-both cap alphabetic; }
+/* When one header in a row holds a control, every header takes its 32px: titles share a line. */
+.row:has(> .card > header :is(.segmented, .select, .btn:not([hidden]))) > .card > header { min-height: 32px; }
+
+.row { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+/* Spans work only inside a .row: a `span 12` straight in the one-column page adds 11 columns
+   and lines every section up side by side. */
+.row > .span-3 { grid-column: span 3; }
+.row > .span-4 { grid-column: span 4; }
+.row > .span-6 { grid-column: span 6; }
+.row > .span-8 { grid-column: span 8; }
+.row > .span-9 { grid-column: span 9; }
+.row > .span-12 { grid-column: span 12; }
+
+.kpi { display: grid; gap: 4px; padding: 16px; min-height: 96px; box-sizing: border-box; align-content: start; }
+.kpi-label { font-weight: 500; color: var(--weak); text-box: trim-start cap alphabetic; } /* optical top inset */
+.kpi-value { font-size: 20px; line-height: 28px; font-weight: 600; }
+.kpi-delta { display: flex; min-height: 20px; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; color: var(--muted-foreground); }
+.delta-pill { display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 6px; border-radius: 9999px;
+              font-weight: 500; background: var(--muted); color: var(--weak); }
+.delta-pill[data-tone="good"] { background: var(--success-container); color: var(--success-text); }
+.delta-pill[data-tone="bad"] { background: var(--error-container); color: var(--error-text); }
+/* Basecoat paints .skeleton near-white on a white card: use the sunken tone so loading shows. */
+.card .skeleton { background-color: var(--sunken); }
+.kpi .skeleton { height: 28px; width: 60%; border-radius: 6px; }
+.kpis { position: relative; }
+.kpis > .status { border-radius: 14px; box-shadow: var(--shadow-e1); }
+
+.chart-body { position: relative; }
+.chart, .kpi { transition: opacity 160ms var(--ease-out); }
+.chart { height: 320px; }
+/* Dim only a wait the reader would notice: after 150ms, undim at once. */
+.chart-body.is-updating .chart, .kpi.is-updating { opacity: 0.6; transition-delay: 150ms; }
+.status { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+          background: var(--card); padding: 0 16px; }
+.status.visible { display: flex; }
+.status .skeleton { width: 100%; height: 100%; border-radius: 10px; }
+.status .message { max-width: 40ch; text-align: center; display: grid; gap: 4px; }
+.status .message .caption { overflow-wrap: anywhere; }
+
+.tt { display: grid; gap: 4px; min-width: 160px; }
+.tt-title { font-weight: 500; }
+.tt-row { display: grid; grid-template-columns: 8px 1fr auto; align-items: center; gap: 8px; }
+.tt-swatch { width: 8px; height: 8px; border-radius: 2px; }
+.tt-value { font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
+.tt-hint { color: var(--muted-foreground); }
+@media (max-width: 900px) { .row.charts > * { grid-column: span 12; } }
+@media (max-width: 720px) { .row.kpis > * { grid-column: span 6; } }
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; } /* a still skeleton still holds the shape */
+  [data-popover][aria-hidden="true"] { scale: none; }
+}
