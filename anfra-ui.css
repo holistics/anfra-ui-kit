@@ -547,3 +547,30 @@ h1 { font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01
 }
 @media (max-width: 600px) { .data-table th, .data-table td { padding: 8px 6px; } }
 @media (max-width: 900px) { .row.tables > * { grid-column: span 12; } }
+
+/* leaderboard.css */
+/* Leaderboards (leaderboard.js), from Ecommerce Overview: the name in a violet-wash bar sized to
+   its figure, the figure right-aligned, then an optional change pill (kpi.css's .delta-pill). */
+.leaderboard { display: flex; flex-direction: column; gap: 4px; min-height: 240px; transition: opacity 160ms var(--ease-out); }
+.chart-body.is-updating .leaderboard { opacity: 0.6; transition-delay: 150ms; }
+.lb-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  height: 32px; padding: 0; border: 0; border-radius: 6px; background: none; font: inherit;
+  text-align: left; color: var(--foreground); transition: opacity 160ms var(--ease-out);
+}
+.lb-row:has(.lb-change) { grid-template-columns: minmax(0, 1fr) 64px 72px; }
+button.lb-row { cursor: pointer; }
+.lb-name { position: relative; display: flex; align-items: center; height: 100%; min-width: 0; padding: 0 8px; }
+.lb-bar { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: var(--accent);
+          transition: width 300ms var(--ease-out), background-color 160ms var(--ease-out); }
+.lb-label { position: relative; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* above the bar */
+.lb-value { font-weight: 500; text-align: right; }
+.lb-change { display: flex; justify-content: flex-end; }
+.lb-row.is-selected .lb-bar { background: color-mix(in srgb, var(--primary) 30%, var(--card)); }
+.lb-row.is-selected { font-weight: 500; }
+.lb-row.is-dimmed { opacity: 0.45; }
+@media (hover: hover) and (pointer: fine) {
+  button.lb-row:hover .lb-bar { background: color-mix(in srgb, var(--primary) 18%, var(--card)); }
+  button.lb-row.is-selected:hover .lb-bar { background: color-mix(in srgb, var(--primary) 30%, var(--card)); }
+}
+@media (prefers-reduced-motion: reduce) { .lb-bar { transition: none; } }

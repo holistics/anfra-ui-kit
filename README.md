@@ -1,7 +1,7 @@
 # anfra-ui-kit
 
 anfra's default Data App look and widgets as two files on jsDelivr, so an app carries only its page,
-queries and render code. `sample-app.html` (anfra-demo-data, `release/playground/`) is a complete app on it.
+queries and render code. The anfra-build-data-app skill's `references/example.html` is a complete app on it.
 Pin the version: a change is a new tag. Needs Basecoat (CSS + `all.min.js`, defer), Inter and ECharts first.
 
 ```html
@@ -11,9 +11,9 @@ Pin the version: a change is a new tag. Needs Basecoat (CSS + `all.min.js`, defe
   integrity="sha384-…" crossorigin="anonymous"></script>   <!-- end of <body>, before your own <script>; no defer -->
 ```
 
-Copy both tags, with their hashes, from the sample page. The JS declares plain globals (no namespace).
+Copy both tags, with their hashes, from the example page. The kit holds more than one app uses: load it whole. The JS declares plain globals (no namespace).
 Components act on markup with the ids, classes and `data-anfra-*` attributes below: copy that markup
-from the sample page.
+from the example page.
 
 ## Theme
 Light is the default (`<html data-theme="light">`). Dark only when `data-theme="dark"` is on `<html>`
@@ -28,6 +28,7 @@ one in your `<style>`. `onThemeChange(fn)`: call `fn` (re-render charts) when th
   (12 columns; `.row.kpis`, `.row.charts`, `.row.tables`); `.card` > `header` (`h2`, `.card-tools`).
 - `.control` > `.control-label` + control; `.segmented` > `button[aria-pressed]`; `.btn[data-variant]`; `.caption`; `.num` (tabular).
 - KPI tile: `.card.kpi` > `.kpi-label`, `.kpi-value.num#ID`, `.kpi-delta.num#ID-delta`; `.delta-pill[data-tone=good|bad]`.
+- Leaderboard: an empty element `#X` (gets `.leaderboard`) in `section.chart-body#X-body` with `.status#X-status`; rows are buttons.
 - Chart: `section.chart-body#X-body` > `.chart#X` + `.status#X-status` (loading, updating, empty, error);
   table: `.chart-body.table-body` > `.table-wrap > table#X`.
 - Filters: `.filter-sentinel` + `section.filter-bar#id` > controls, `.filter-end` > last control + `.filter-actions` (Reset button).
@@ -53,6 +54,8 @@ Query names are your `app.createQuery` names; `app` is `Anfra.createApp(...)`.
   → `{ render() }` (call in your render); `changeCell(current, previous, { goodWhen?, against?, note? })` for a change pill.
 - `createWidgetMenus({ appTitle, queries: { name: query } })` mounts every `.wm` (Download CSV/PNG, View underlying data, Inspect);
   `menuOnChart(chart, query, measure)`, `menuOnTable(tableId, query, measure)` for a right-click on one figure; `appToast(text, isError?)`.
+- `createLeaderboard({ app, query, mount: 'X', label, key, none?, value, format, fullFormat?, change?: row=>Node, select? = true })` → `{ render() }`:
+  one bar row per `row[key]`, sized by `row[value]`; with `select`, a click cross-filters the page.
 - `createInfoPopovers({ '<data-anfra-block>': { title, body: html | () => html } })`; `attachInfoPopover(el, () => ({ title, body }), { action?, compact? })`.
 - `createTrustBadges({ app, dataset, widgets: { block: { query, desc, measures: [{ key, label, additive? }], dim?, noun?, rowLabel? } }, filters: [{ filter, field, label, describe? }], crossFilters: [{ query, label, describe? }], meanings?, formatValue(key, value, { short }) })`
   → `{ meaning(query, key) }`; needs `createInfoPopovers`' card.

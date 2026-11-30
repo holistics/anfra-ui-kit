@@ -1335,3 +1335,77 @@ function changeCell (current, previous, { goodWhen = 'up', against = 'last year'
   pill.setAttribute('aria-label', `${d.direction === 'up' ? 'Up' : 'Down'} ${d.value} vs ${against}`);
   return pill;
 }
+
+/* leaderboard.js */
+// A leaderboard (leaderboard.css), from Ecommerce Overview: one row per name, the name in a bar
+// sized to its figure, the figure in a column at the right and, optionally, its change.
+//
+// const board = createLeaderboard({
+//   app, query, mount: '<element id>', label: 'Revenue by category',
+//   key: 'category',                       // the dimension a row names (and selects on)
+//   none: 'No category',                   // the name of a row whose key is null
+//   value: 'revenue',                      // the measure the bar and figure show
+//   format: (v) => text,                   // the figure in the row
+//   fullFormat?: (v) => text,              // the figure as read out (aria-label)
+//   change?: (row) => Node,                // a cell after the figure (data-table.js's changeCell)
+//   select?: true,                         // rows cross-filter the page (app.mapCrossFilter from query)
+// })
+// board.render() in the page's render. The block's loading, empty and error states are
+// states.renderStatus's, over a .chart-body. Rows are buttons, kept and updated in place by name,
+// so a click keeps the keyboard focus and the bars glide to their new widths. With select, a click,
+// Enter or Space adds a row to the selection or takes it out; the others dim.
+function createLeaderboard ({ app, query, mount, label, key, none = '(none)', value, format, fullFormat = format, change, select = true }) {
+  const el = document.getElementById(mount);
+  el.classList.add('leaderboard');
+  el.setAttribute('role', 'group');
+  el.setAttribute('aria-label', label);
+  const nameOf = (row) => (row[key] == null ? none : String(row[key]));
+
+  function toggle (name) {
+    const rows = query.result?.rows ?? [];
+    const keys = new Set(query.selectedRows.map(nameOf));
+    if (keys.has(name)) keys.delete(name); else keys.add(name);
+    query.select(rows.filter((r) => keys.has(nameOf(r))), { fields: [key] });
+    app.execute();
+  }
+
+  function render () {
+    if (!query.result) return;
+    const rows = query.result.rows;
+    const picked = new Set(query.selectedRows.map(nameOf));
+    const max = Math.max(0, ...rows.map((r) => Number(r[value]) || 0));
+    const existing = new Map([...el.children].map((row) => [row.dataset.key, row]));
+    const next = rows.map((r, i) => {
+      const name = nameOf(r);
+      let row = existing.get(name);
+      if (!row) {
+        row = Object.assign(document.createElement(select ? 'button' : 'div'), { className: 'lb-row' });
+        if (select) {
+          row.type = 'button';
+          row.addEventListener('click', () => toggle(name));
+        }
+        row.dataset.key = name;
+        row.innerHTML = '<span class="lb-name"><span class="lb-bar"></span><span class="lb-label"></span></span><span class="lb-value num"></span>'
+          + (change ? '<span class="lb-change num"></span>' : '');
+        row.querySelector('.lb-label').textContent = name;
+        row.title = name;
+      }
+      row.dataset.row = String(i); // its row in query.result (a right-click's records)
+      const on = picked.has(name);
+      row.classList.toggle('is-selected', on);
+      row.classList.toggle('is-dimmed', picked.size > 0 && !on);
+      if (select) row.setAttribute('aria-pressed', String(on));
+      const v = r[value];
+      row.setAttribute('aria-label', `${name}, ${v == null ? 'no data' : fullFormat(v)}`);
+      row.querySelector('.lb-bar').style.width = `${max ? ((Number(v) || 0) / max) * 100 : 0}%`;
+      row.querySelector('.lb-value').textContent = v == null ? 'No data' : format(v);
+      if (change) row.querySelector('.lb-change').replaceChildren(change(r));
+      return row;
+    });
+    // Re-attach only when the rows or their order changed: moving a focused row would drop focus
+    const same = next.length === el.children.length && next.every((row, i) => el.children[i] === row);
+    if (!same) el.replaceChildren(...next);
+  }
+
+  return { render };
+}
