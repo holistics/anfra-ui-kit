@@ -439,7 +439,7 @@ function createMultiSelect ({ id, plural, loadOptions, format = String, onChange
 // trigger's pressed state stays the caller's. Returns { open(), close(), toggle() }.
 // The trigger's .control (position: relative) holds the panel.
 function createDateRange ({ trigger, min, max, value, onApply }) {
-  const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const day = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   const show = (s) => day.format(new Date(`${s}T00:00:00Z`));
   const panel = document.createElement('div');
   panel.className = 'date-range-panel';
