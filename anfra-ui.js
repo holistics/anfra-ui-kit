@@ -874,7 +874,10 @@ function createTrustBadges ({ app, dataset, widgets, filters = [], crossFilters 
     4: { tone: 'ok', name: 'Endorsed', plain: 'Verified and approved by the data team.' },
   };
   const KIND_TAGS = { metric: 'Official metric', shifted: 'Official metric, last year', field: 'Standard data', adhoc: 'Custom calculation' };
-  const SHIFTED = /^([A-Za-z_]\w*)\s*\|\s*relative_period\(/;
+  // A whole expression that is another, shifted in time: its group is the other one
+  const SHIFTED = /^([\s\S]+?)\s*\|\s*relative_period\(\s*[\w.]+\s*,\s*interval\([^()]*\)\s*\)$/;
+  // One aggregate of a defined field: count_distinct(customers, customers.id)
+  const FIELD_AGGREGATE = /^\w+\(\s*(?:\w+\s*,\s*)?\w+\.\w+\s*\)$/;
   const isName = (expr) => /^[A-Za-z_]\w*$/.test(expr);
   const queries = [...new Set(Object.values(widgets).map((w) => w.query))];
   let canInspect = typeof queries[0]?.inspect === 'function' && Boolean(Anfra.plugins && Anfra.plugins.has('inspect'));
@@ -901,13 +904,23 @@ function createTrustBadges ({ app, dataset, widgets, filters = [], crossFilters 
   }
 
   // What a measure is, by its result column: a Dataset metric, the same metric a year earlier, an
-  // aggregate of a defined field, or ad hoc (the query's own expression).
+  // aggregate of a defined field (a year earlier too), or ad hoc (the query's own expression).
   function measureKind (query, key, expr) {
-    if (SHIFTED.test(expr)) return 'shifted';
+    const base = SHIFTED.exec(expr)?.[1];
+    if (base && isName(base)) return 'shifted';
+    if (base && FIELD_AGGREGATE.test(base)) return 'field';
     const column = query.result && query.result.columns.find((c) => c.name === key);
     if (!column) return isName(expr) ? 'metric' : 'field';
     if (column.adhoc) return 'adhoc';
     return column.modelId || column.aggregation ? 'field' : 'metric';
+  }
+  // The widget's measures, each with its expression and kind
+  function measuresOf (w) {
+    const exprs = measureExprs(w.query);
+    return w.measures.map((x) => {
+      const expr = exprs[x.key] || x.key;
+      return { ...x, expr, kind: measureKind(w.query, x.key, expr) };
+    });
   }
   const baseMetric = (x) => (x.kind === 'shifted' ? SHIFTED.exec(x.expr)[1] : x.expr);
 
@@ -916,7 +929,17 @@ function createTrustBadges ({ app, dataset, widgets, filters = [], crossFilters 
     if (!q.declaration.dataset) return { level: 1, text: 'declares no dataset' };
     if (q.state === 'error') return { level: 2, text: 'failed' };
     if (q.state !== 'success') return { level: 2, text: 'loading' };
-    return { level: 3, text: 'ok' };
+    return { level: 3, text: 'ok', custom: measuresOf(w).filter((x) => x.kind === 'adhoc').length };
+  }
+  // A custom calculation keeps level 3, as in the Inspect plugin, but the level's name says it is there.
+  const levelName = (trust) => LEVELS[trust.level].name
+    + (trust.custom ? ` · ${trust.custom} custom calculation${trust.custom === 1 ? '' : 's'}` : '');
+  function levelMeaning (trust, total) {
+    const { plain } = LEVELS[trust.level];
+    if (trust.level === 2) return plain[trust.text === 'failed' ? 'failed' : 'loading'];
+    if (!trust.custom) return plain;
+    const which = total === 1 ? 'this number' : trust.custom === total ? `all ${total} numbers` : `${trust.custom} of ${total} numbers`;
+    return `From the shared data, but ${which} ${trust.custom === 1 ? 'is a custom calculation' : 'are custom calculations'} written for this page.`;
   }
 
   // The page's filters on this widget's query, each { label, text }: text adds what it is set to.
@@ -1007,6 +1030,7 @@ function createTrustBadges ({ app, dataset, widgets, filters = [], crossFilters 
   }
   function howOf (x, column) {
     if (x.kind === 'shifted') return 'The same metric, for the same dates a year earlier.';
+    if (x.kind === 'field' && SHIFTED.test(x.expr)) return 'The same number, for the same dates a year earlier.';
     if (x.kind === 'adhoc') return 'Written for this page, not an official metric.';
     if (x.kind !== 'field' || !column || !column.modelId) return '';
     const what = humanize(modelName(column.modelId)).toLowerCase();
@@ -1063,7 +1087,7 @@ function createTrustBadges ({ app, dataset, widgets, filters = [], crossFilters 
     const technical = factsHTML([
       ['In the query', `<code>${esc(x.key)}: ${esc(x.expr)}</code>`],
       ['Definition', p && `<code>${esc(String(p.definition).trim())}</code>`],
-      ['Field', x.kind === 'field' && column && `<code>${esc(`${column.modelId}.${column.fieldName}`)}</code>, ${esc(column.aggregation || '')}`],
+      ['Field', x.kind === 'field' && column && column.modelId && `<code>${esc(`${column.modelId}.${column.fieldName}`)}</code>, ${esc(column.aggregation || '')}`],
       ['Same as', twin && `<code>${esc(twin)}</code>`],
       ['Built from', up && up.fields.length && codeList(up.fields)],
       ['Tables', up ? up.tables.length && codeList(up.tables.map((m) => catalog.models[m]?.table_name || m))
@@ -1083,12 +1107,7 @@ function createTrustBadges ({ app, dataset, widgets, filters = [], crossFilters 
     const q = w.query;
     const trust = widgetTrust(w);
     const level = LEVELS[trust.level];
-    const meaning = trust.level === 2 ? level.plain[trust.text === 'failed' ? 'failed' : 'loading'] : level.plain;
-    const exprs = measureExprs(q);
-    const measures = w.measures.map((x) => {
-      const expr = exprs[x.key] || x.key;
-      return { ...x, expr, kind: measureKind(q, x.key, expr) };
-    });
+    const measures = measuresOf(w);
     const applied = activeFilters(q);
     const title = document.querySelector(`[data-anfra-block="${block}"]`).dataset.anfraLabel;
     const check = (state, label, val, full = val) =>
@@ -1101,8 +1120,8 @@ function createTrustBadges ({ app, dataset, widgets, filters = [], crossFilters 
       <div class="tp-head"><p class="tp-title">${esc(title)}</p>${canInspect ? `<button type="button" class="dl-btn tp-inspect" data-tooltip="Inspect" data-side="bottom" data-align="end" aria-label="Inspect ${esc(title)}">${INSPECT_ICON}</button>` : ''}</div>
       <p class="tp-desc">${esc(w.desc)}</p>
       <div class="tp-card">
-        <div class="tp-level">${barsHTML(trust.level, 'lg')}<div class="tone-${level.tone}"><small>Trust level ${trust.level} of 4</small><b>${level.name}</b></div></div>
-        <p class="tp-meaning">${esc(meaning)}</p>
+        <div class="tp-level">${barsHTML(trust.level, 'lg')}<div class="tone-${level.tone}"><small>Trust level ${trust.level} of 4</small><b>${levelName(trust)}</b></div></div>
+        <p class="tp-meaning">${esc(levelMeaning(trust, measures.length))}</p>
         <details class="tp-why" data-key="why"><summary>${CHEVRON}What we checked</summary>
           <ul class="tp-checks">
             ${check(q.declaration.dataset ? 'yes' : 'bad', 'Shared data', catalog.datasetLabel || q.declaration.dataset || 'No')}
@@ -1141,7 +1160,7 @@ function createTrustBadges ({ app, dataset, widgets, filters = [], crossFilters 
 
   function updateBadge (badge) {
     const trust = widgetTrust(widgets[badge.dataset.block]);
-    const label = `Trust level ${trust.level}, ${LEVELS[trust.level].name}`;
+    const label = `Trust level ${trust.level}, ${levelName(trust)}`;
     if (badge.getAttribute('aria-label') !== label) {
       badge.setAttribute('aria-label', label);
       badge.innerHTML = sealHTML(trust);
